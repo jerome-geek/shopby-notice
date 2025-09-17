@@ -1,0 +1,29 @@
+{
+    "name": "shopby-notice",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "start": "node index.js",
+        "crawl": "node index.js crawl",
+        "status": "node index.js status",
+        "history": "node index.js history",
+        "stop": "node index.js stop",
+        "analyze": "node scripts/analyze-results.js",
+        "send-notifications": "node scripts/send-category-notifications.js",
+        "test-notification": "node scripts/test-notification.js",
+        "test": "echo \"Error: no test specified\" && exit 1"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "packageManager": "pnpm@10.16.1",
+    "dependencies": {
+        "dotenv": "^17.2.2",
+        "node-cron": "^4.2.1",
+        "playwright": "^1.55.0"
+    },
+    "devDependencies": {
+        "@types/node": "^24.5.1"
+    }
+}

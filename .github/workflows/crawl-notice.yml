@@ -1,0 +1,77 @@
+name: NHN 커머스 게시판 크롤링
+
+on:
+    schedule:
+        # 평일 오전 9시에만 실행 (한국 시간)
+        - cron: '0 0 * * 1-5'
+    workflow_dispatch: # 수동 실행 가능
+
+jobs:
+    crawl:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout 코드
+              uses: actions/checkout@v4
+
+            - name: Node.js 설정
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '18'
+                  cache: 'npm'
+
+            - name: pnpm 설치
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 8
+
+            - name: 의존성 설치
+              run: pnpm install
+
+            - name: Playwright 브라우저 설치
+              run: npx playwright install chromium
+
+            - name: 크롤링 실행
+              run: pnpm run crawl
+              env:
+                  NODE_ENV: production
+
+            - name: 크롤링 결과 분석
+              run: pnpm run analyze
+
+            - name: 크롤링 결과 확인
+              run: |
+                  if [ -f "data/latest-articles.json" ]; then
+                    echo "✅ 크롤링 데이터 파일 생성됨"
+                    echo "📊 크롤링된 게시글 수: $(jq length data/latest-articles.json)"
+                    
+                    # 새 글 개수 확인
+                    NEW_ARTICLES=$(jq '[.[] | select(.crawledAt | fromdateiso8601 > (now - 3600))] | length' data/latest-articles.json)
+                    echo "🆕 최근 1시간 내 새 글: ${NEW_ARTICLES}개"
+                  else
+                    echo "❌ 크롤링 데이터 파일이 생성되지 않음"
+                    exit 1
+                  fi
+
+      - name: 슬랙 알림 전송
+        if: success() && github.event_name == 'schedule'
+        run: pnpm run send-notifications
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+            - name: 크롤링 결과 아티팩트로 저장
+              uses: actions/upload-artifact@v4
+              with:
+                  name: crawl-results-${{ github.run_number }}
+                  path: data/latest-articles.json
+                  retention-days: 30
+
+            - name: 크롤링 로그 저장
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: crawl-logs-${{ github.run_number }}
+                  path: |
+                      data/
+                      *.log
+                  retention-days: 7
